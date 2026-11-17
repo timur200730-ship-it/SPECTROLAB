@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0f1117">
+  <title>SpectroLab 8.5 PRO — Спектрометр и Фотометр</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --card: #181b24;
+      --card-border: #262b38;
+      --gold: #d4af37;
+      --gold-dim: rgba(212, 175, 55, 0.18);
+      --text: #f0f2f5;
+      --muted: #9ba1b0;
+      --danger: #e05252;
+      --cyan: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.45;
+      padding: 12px;
+      max-width: 920px;
+      margin: 0 auto;
+      padding-bottom: 40px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-left: 4px solid var(--gold);
+      border-radius: 12px;
+      margin-bottom: 12px;
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      color: var(--gold);
+      letter-spacing: 0.5px;
+    }
+
+    .brand p {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .status-badge {
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 20px;
+      background: var(--gold-dim);
+      color: var(--gold);
+      border: 1px solid var(--gold);
+      font-weight: 600;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--gold);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .viewport-wrap {
+      position: relative;
+      width: 100%;
+      height: 165px;
+      background: #050608;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--card-border);
+    }
+
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    #overlayCanvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .graph-wrap {
+      position: relative;
+      width: 100%;
+      height: 255px;
+      background: #080a0f;
+      border-radius: 8px;
+      border: 1px solid var(--card-border);
+      overflow: hidden;
+    }
+
+    #spectrumCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 580px) {
+      .metrics-row {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .metric-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+    }
+
+    .metric-label {
+      font-size: 0.68rem;
+      color: var(--muted);
+      display: block;
+    }
+
+    .metric-val {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    button, input[type="text"], input[type="number"] {
+      background: #222734;
+      color: var(--text);
+      border: 1px solid var(--card-border);
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.83rem;
+      outline: none;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.15s ease;
+      flex: 1 1 auto;
+    }
+
+    button.primary {
+      background: var(--gold);
+      color: #0f1117;
+      border-color: var(--gold);
+    }
+
+    button.active {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 1px var(--gold);
+      color: var(--gold);
+    }
+
+    .control-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 560px) {
+      .control-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.02);
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--card-border);
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .slider-header span:last-child {
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--gold);
+    }
+
+    .calib-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .calib-field label {
+      display: block;
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .calib-field input {
+      width: 100%;
+      padding: 6px;
+      font-size: 0.8rem;
+      text-align: center;
+    }
+
+    .sample-list {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    .sample-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      font-size: 0.82rem;
+    }
+
+    .sample-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .sample-actions button {
+      padding: 4px 8px;
+      font-size: 0.75rem;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <h1>SPECTROLAB 8.5 PRO</h1>
+      <p>Спектрометр + Фотометр оптической плотности A(λ)</p>
+    </div>
+    <div id="modeBadge" class="status-badge">Демо: Ртутная лампа</div>
+  </header>
+
+  <!-- 1. ВИДЕОКАНАЛ -->
+  <section class="card">
+    <div class="card-title">
+      <span>1. Оптический канал и область захвата</span>
+      <span id="blankStatus" style="font-size:0.75rem; color:var(--muted);">Холостая проба I₀: не задана</span>
+    </div>
+    <div class="viewport-wrap">
+      <video id="cameraVideo" playsinline muted autoplay></video>
+      <canvas id="overlayCanvas"></canvas>
+    </div>
+
+    <div class="btn-row">
+      <button id="btnStartCam" class="primary">Камера iPhone</button>
+      <button id="btnDemoMode">Сменить демо-образец</button>
+      <button id="btnFreeze">Пауза</button>
+      <button id="btnFlip">Реверс оси X</button>
+    </div>
+
+    <div class="control-grid" style="margin-top: 10px;">
+      <div class="slider-group">
+        <div class="slider-header">
+          <span>Линия сканирования (Y)</span>
+          <span id="valScanY">50%</span>
+        </div>
+        <input type="range" id="rngScanY" min="5" max="95" value="50">
+      </div>
+      <div class="slider-group">
+        <div class="slider-header">
+          <span>Высота усреднения</span>
+          <span id="valScanH">12 пикс</span>
+        </div>
+        <input type="range" id="rngScanH" min="1" max="40" value="12">
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. ГРАФИК И ФОТОМЕТРИЧЕСКИЙ БЛОК -->
+  <section class="card">
+    <div class="card-title">
+      <span id="graphTitle">2. Спектр интенсивности I(λ), %</span>
+      <label style="font-size:0.75rem; color:var(--muted); cursor:pointer;">
+        <input type="checkbox" id="chkRGB" checked> Каналы RGB
+      </label>
+    </div>
+
+    <!-- Панель переключения Фотометра A(λ) -->
+    <div class="btn-row" style="margin-top:0; margin-bottom:10px;">
+      <button id="btnModeI" class="active">Режим 1: Яркость I(λ)</button>
+      <button id="btnModeA">Режим 2: Поглощение A(λ)</button>
+      <button id="btnCaptureBlank" class="primary">Запомнить воду I₀ (100%)</button>
+    </div>
+
+    <div class="graph-wrap">
+      <canvas id="spectrumCanvas"></canvas>
+    </div>
+
+    <div class="metrics-row">
+      <div class="metric-box">
+        <span class="metric-label">Пик (λ макс)</span>
+        <span class="metric-val" id="metricPeakNm">— нм</span>
+      </div>
+      <div class="metric-box">
+        <span class="metric-label">Интенсивность I</span>
+        <span class="metric-val" id="metricPeakInt">0%</span>
+      </div>
+      <div class="metric-box">
+        <span class="metric-label">Поглощение A(λ)</span>
+        <span class="metric-val" id="metricAbsorb">0.00 Б</span>
+      </div>
+      <div class="metric-box">
+        <span class="metric-label">Отклонение от эталона</span>
+        <span class="metric-val" id="metricDiff">—</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. КАЛИБРОВКА -->
+  <section class="card">
+    <div class="card-title">
+      <span>3. Калибровка шкалы (пиксели → нанометры)</span>
+      <button id="btnResetCalib" style="flex:0; padding:4px 8px; font-size:0.72rem;">Сброс</button>
+    </div>
+    <div class="calib-row">
+      <div class="calib-field">
+        <label>Пиксель X₁ (%)</label>
+        <input type="number" id="calX1" min="0" max="100" step="0.5" value="20">
+      </div>
+      <div class="calib-field">
+        <label>Линия λ₁ (нм)</label>
+        <input type="number" id="calL1" min="350" max="800" step="1" value="436">
+      </div>
+      <div class="calib-field">
+        <label>Пиксель X₂ (%)</label>
+        <input type="number" id="calX2" min="0" max="100" step="0.5" value="58">
+      </div>
+      <div class="calib-field">
+        <label>Линия λ₂ (нм)</label>
+        <input type="number" id="calL2" min="350" max="800" step="1" value="546">
+      </div>
+    </div>
+    <div class="btn-row">
+      <button id="btnSaveCalib" class="primary">Сохранить калибровку</button>
+    </div>
+  </section>
+
+  <!-- 4. БАЗА ЭТАЛОНОВ И ЭКСПОРТ -->
+  <section class="card">
+    <div class="card-title">
+      <span>4. Журнал образцов и экспорт в CSV (I, I₀, A)</span>
+    </div>
+    <div class="btn-row">
+      <input type="text" id="inpSampleName" placeholder="Название пробы (напр. Оливковое масло)" style="flex: 2;">
+      <button id="btnSaveSample" class="primary">В память</button>
+      <button id="btnExportCSV">Скачать CSV</button>
+    </div>
+    <div id="sampleList" class="sample-list"></div>
+  </section>
+
+  <script>
+    const state = {
+      isCameraActive: false,
+      isFrozen: false,
+      flipX: false,
+      plotMode: "I", // "I" - интенсивность, "A" - оптическая плотность A(λ)
+      demoPreset: 0,
+      scanYPercent: 50,
+      scanHeightPx: 12,
+      calibration: JSON.parse(localStorage.getItem("spectrolab_calib")) || {
+        x1: 20, l1: 436,
+        x2: 58, l2: 546
+      },
+      blankSpectrum: JSON.parse(localStorage.getItem("spectrolab_blank")) || null,
+      samples: JSON.parse(localStorage.getItem("spectrolab_samples")) || [],
+      activeReference: null,
+      lastSpectrum: []
+    };
+
+    const video = document.getElementById("cameraVideo");
+    const overlayCanvas = document.getElementById("overlayCanvas");
+    const overlayCtx = overlayCanvas.getContext("2d", { willReadFrequently: true });
+    const specCanvas = document.getElementById("spectrumCanvas");
+    const specCtx = specCanvas.getContext("2d");
+
+    const calX1 = document.getElementById("calX1");
+    const calL1 = document.getElementById("calL1");
+    const calX2 = document.getElementById("calX2");
+    const calL2 = document.getElementById("calL2");
+
+    calX1.value = state.calibration.x1;
+    calL1.value = state.calibration.l1;
+    calX2.value = state.calibration.x2;
+    calL2.value = state.calibration.l2;
+
+    function updateBlankStatusText() {
+      const el = document.getElementById("blankStatus");
+      if (state.blankSpectrum && state.blankSpectrum.length) {
+        el.textContent = "Холостая проба I₀: сохранена ✓";
+        el.style.color = "#d4af37";
+      } else {
+        el.textContent = "Холостая проба I₀: не задана";
+        el.style.color = "#9ba1b0";
+      }
+    }
+    updateBlankStatusText();
+
+    function xPercentToNm(xPct) {
+      const { x1, l1, x2, l2 } = state.calibration;
+      if (Math.abs(x2 - x1) < 0.001) return 400;
+      return l1 + (xPct - x1) * ((l2 - l1) / (x2 - x1));
+    }
+
+    function wavelengthToRGB(nm) {
+      let r = 0, g = 0, b = 0;
+      if (nm >= 380 && nm < 440) { r = -(nm - 440) / 60; b = 1; }
+      else if (nm >= 440 && nm < 490) { g = (nm - 440) / 50; b = 1; }
+      else if (nm >= 490 && nm < 510) { g = 1; b = -(nm - 510) / 20; }
+      else if (nm >= 510 && nm < 580) { r = (nm - 510) / 70; g = 1; }
+      else if (nm >= 580 && nm < 645) { r = 1; g = -(nm - 645) / 65; }
+      else if (nm >= 645 && nm <= 750) { r = 1; }
+      return `rgba(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)}, 0.25)`;
+    }
+
+    // --- КАМЕРА ---
+    document.getElementById("btnStartCam").addEventListener("click", async () => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }
+        });
+        video.srcObject = stream;
+        await video.play();
+        state.isCameraActive = true;
+        state.isFrozen = false;
+        document.getElementById("modeBadge").textContent = "Камера активна";
+      } catch (err) {
+        alert("Для доступа к камере на iPhone откройте страницу по HTTPS (например, через GitHub Pages).\nОшибка: " + err.message);
+      }
+    });
+
+    // --- ДЕМО-ПРЕСЕТЫ (ВКЛЮЧАЯ ВОДУ I0 И СОК ДЛЯ ФОТОМЕТРИИ) ---
+    const demoNames = [
+      "Демо 1: Ртутная лампа (Калибровка)",
+      "Демо 2: Оливковое масло (Пик 672 нм)",
+      "Демо 3: Чистая вода I₀ (Белый свет)",
+      "Демо 4: Натуральный сок (Поглощение 525 нм)"
+    ];
+
+    document.getElementById("btnDemoMode").addEventListener("click", () => {
+      state.isCameraActive = false;
+      state.isFrozen = false;
+      if (video.srcObject) {
+        video.srcObject.getTracks().forEach(t => t.stop());
+        video.srcObject = null;
+      }
+      state.demoPreset = (state.demoPreset + 1) % demoNames.length;
+      document.getElementById("modeBadge").textContent = demoNames[state.demoPreset];
+    });
+
+    document.getElementById("btnFreeze").addEventListener("click", (e) => {
+      state.isFrozen = !state.isFrozen;
+      e.target.classList.toggle("active", state.isFrozen);
+      e.target.textContent = state.isFrozen ? "Продолжить" : "Пауза";
+    });
+
+    document.getElementById("btnFlip").addEventListener("click", (e) => {
+      state.flipX = !state.flipX;
+      e.target.classList.toggle("active", state.flipX);
+    });
+
+    // Переключение режимов I(λ) и A(λ)
+    const btnModeI = document.getElementById("btnModeI");
+    const btnModeA = document.getElementById("btnModeA");
+
+    btnModeI.addEventListener("click", () => {
+      state.plotMode = "I";
+      btnModeI.classList.add("active");
+      btnModeA.classList.remove("active");
+      document.getElementById("graphTitle").textContent = "2. Спектр интенсивности I(λ), %";
+    });
+
+    btnModeA.addEventListener("click", () => {
+      state.plotMode = "A";
+      btnModeA.classList.add("active");
+      btnModeI.classList.remove("active");
+      document.getElementById("graphTitle").textContent = "2. Оптическая плотность A(λ) = -lg(I / I₀)";
+    });
+
+    // Запись холостой пробы воды I0
+    document.getElementById("btnCaptureBlank").addEventListener("click", () => {
+      if (!state.lastSpectrum.length) return;
+      state.blankSpectrum = state.lastSpectrum.map(pt => Math.max(0.5, pt.intensity));
+      localStorage.setItem("spectrolab_blank", JSON.stringify(state.blankSpectrum));
+      updateBlankStatusText();
+    });
+
+    document.getElementById("rngScanY").addEventListener("input", (e) => {
+      state.scanYPercent = Number(e.target.value);
+      document.getElementById("valScanY").textContent = state.scanYPercent + "%";
+    });
+
+    document.getElementById("rngScanH").addEventListener("input", (e) => {
+      state.scanHeightPx = Number(e.target.value);
+      document.getElementById("valScanH").textContent = state.scanHeightPx + " пикс";
+    });
+
+    // --- СИНТЕТИЧЕСКИЕ КАДРЫ ДЛЯ ДЕМО ---
+    function drawDemoFrame(ctx, w, h) {
+      ctx.fillStyle = "#050609";
+      ctx.fillRect(0, 0, w, h);
+      const bandY = h * 0.25, bandH = h * 0.5;
+
+      for (let x = 0; x < w; x++) {
+        const pct = (state.flipX ? (w - 1 - x) : x) / w * 100;
+        const nm = xPercentToNm(pct);
+        let r = 0, g = 0, b = 0;
+
+        if (state.demoPreset === 0) {
+          // Ртутная лампа
+          const p405 = Math.exp(-Math.pow((nm - 405) / 4, 2)) * 180;
+          const p436 = Math.exp(-Math.pow((nm - 436) / 5, 2)) * 240;
+          const p546 = Math.exp(-Math.pow((nm - 546) / 5, 2)) * 255;
+          const p611 = Math.exp(-Math.pow((nm - 611) / 6, 2)) * 210;
+          b = Math.min(255, p405 + p436);
+          g = Math.min(255, p546 + p436 * 0.2);
+          r = Math.min(255, p611 + p405 * 0.4);
+        } else if (state.demoPreset === 1) {
+          // Оливковое масло Extra Virgin (УФ 672 нм)
+          b = Math.exp(-Math.pow((nm - 405) / 6, 2)) * 90;
+          g = Math.exp(-Math.pow((nm - 530) / 25, 2)) * 30;
+          r = Math.exp(-Math.pow((nm - 672) / 10, 2)) * 250;
+        } else if (state.demoPreset === 2) {
+          // Чистая вода I0 на просвет белого светодиода
+          b = Math.exp(-Math.pow((nm - 455) / 28, 2)) * 220;
+          g = Math.exp(-Math.pow((nm - 540) / 65, 2)) * 235;
+          r = Math.exp(-Math.pow((nm - 610) / 60, 2)) * 215;
+        } else {
+          // Вишневый сок (поглощение антоцианами зеленой зоны 525 нм)
+          const absorb = 1 - 0.82 * Math.exp(-Math.pow((nm - 525) / 38, 2));
+          b = Math.exp(-Math.pow((nm - 455) / 28, 2)) * 220 * absorb;
+          g = Math.exp(-Math.pow((nm - 540) / 65, 2)) * 235 * absorb;
+          r = Math.exp(-Math.pow((nm - 610) / 60, 2)) * 215 * absorb;
+        }
+
+        const noise = (Math.random() - 0.5) * 6;
+        r = Math.max(0, Math.min(255, r + noise));
+        g = Math.max(0, Math.min(255, g + noise));
+        b = Math.max(0, Math.min(255, b + noise));
+
+        ctx.fillStyle = `rgb(${r|0},${g|0},${b|0})`;
+        ctx.fillRect(x, bandY, 1, bandH);
+      }
+    }
+
+    // --- ГЛАВНЫЙ ЦИКЛ ---
+    function renderLoop() {
+      if (!state.isFrozen) {
+        const w = overlayCanvas.width = overlayCanvas.clientWidth || 600;
+        const h = overlayCanvas.height = overlayCanvas.clientHeight || 165;
+
+        if (state.isCameraActive && video.readyState >= 2) {
+          overlayCtx.drawImage(video, 0, 0, w, h);
+        } else {
+          drawDemoFrame(overlayCtx, w, h);
+        }
+
+        const scanY = Math.floor((state.scanYPercent / 100) * h);
+        const halfH = Math.max(1, Math.floor(state.scanHeightPx / 2));
+        const startY = Math.max(0, scanY - halfH);
+        const stripH = Math.min(h - startY, state.scanHeightPx);
+
+        const imgData = overlayCtx.getImageData(0, startY, w, stripH).data;
+        const spectrum = [];
+
+        for (let x = 0; x < w; x++) {
+          const srcX = state.flipX ? (w - 1 - x) : x;
+          let sumR = 0, sumG = 0, sumB = 0;
+
+          for (let row = 0; row < stripH; row++) {
+            const idx = (row * w + srcX) * 4;
+            sumR += imgData[idx];
+            sumG += imgData[idx + 1];
+            sumB += imgData[idx + 2];
+          }
+
+          const r = sumR / stripH, g = sumG / stripH, b = sumB / stripH;
+          const intensity = Math.min(100, ((0.299 * r + 0.587 * g + 0.114 * b + Math.max(r, g, b)) / (255 * 2)) * 100);
+          const xPct = (x / (w - 1)) * 100;
+          const nm = xPercentToNm(xPct);
+
+          // Расчет оптической плотности A = -log10(I / I0)
+          let i0 = 100;
+          if (state.blankSpectrum && state.blankSpectrum.length) {
+            const bIdx = Math.min(state.blankSpectrum.length - 1, Math.floor((x / w) * state.blankSpectrum.length));
+            i0 = Math.max(1.0, state.blankSpectrum[bIdx]);
+          }
+          const safeI = Math.max(0.4, intensity);
+          const absorbance = Math.max(0, Math.min(2.5, -Math.log10(safeI / i0)));
+
+          spectrum.push({ xPct, nm, r, g, b, intensity, i0, absorbance });
+        }
+
+        state.lastSpectrum = spectrum;
+
+        overlayCtx.strokeStyle = "#d4af37";
+        overlayCtx.lineWidth = 1.5;
+        overlayCtx.strokeRect(0, startY, w, stripH);
+      }
+
+      drawSpectrumGraph();
+      requestAnimationFrame(renderLoop);
+    }
+
+    // --- ОТРИСОВКА ГРАФИКА ---
+    function drawSpectrumGraph() {
+      const w = specCanvas.width = specCanvas.clientWidth || 600;
+      const h = specCanvas.height = specCanvas.clientHeight || 255;
+      const padLeft = 40, padRight = 14, padTop = 18, padBottom = 28;
+      const plotW = w - padLeft - padRight;
+      const plotH = h - padTop - padBottom;
+
+      specCtx.clearRect(0, 0, w, h);
+      const data = state.lastSpectrum;
+      if (!data.length) return;
+
+      const isAbsorbMode = state.plotMode === "A";
+      const maxScaleY = isAbsorbMode ? 2.0 : 100; // До 2.0 Бел для оптической плотности
+
+      // Сетка Y
+      specCtx.strokeStyle = "#1f2430";
+      specCtx.fillStyle = "#9ba1b0";
+      specCtx.font = "11px sans-serif";
+      specCtx.lineWidth = 1;
+
+      for (let step = 0; step <= 4; step++) {
+        const val = (maxScaleY / 4) * step;
+        const y = padTop + plotH - (step / 4) * plotH;
+        specCtx.beginPath();
+        specCtx.moveTo(padLeft, y);
+        specCtx.lineTo(w - padRight, y);
+        specCtx.stroke();
+        specCtx.fillText(isAbsorbMode ? val.toFixed(1) : (val + "%"), 4, y + 4);
+      }
+
+      // Сетка X (нанометры)
+      const minNm = data[0].nm, maxNm = data[data.length - 1].nm;
+      const stepNm = 50;
+      const firstTick = Math.ceil(Math.min(minNm, maxNm) / stepNm) * stepNm;
+      const lastTick = Math.floor(Math.max(minNm, maxNm) / stepNm) * stepNm;
+
+      for (let nm = firstTick; nm <= lastTick; nm += stepNm) {
+        const ratio = (nm - minNm) / (maxNm - minNm || 1);
+        const x = padLeft + ratio * plotW;
+        if (x >= padLeft && x <= w - padRight) {
+          specCtx.beginPath();
+          specCtx.moveTo(x, padTop);
+          specCtx.lineTo(x, padTop + plotH);
+          specCtx.stroke();
+          specCtx.fillText(nm + " нм", x - 18, h - 8);
+        }
+      }
+
+      // Подложка спектра
+      for (let i = 0; i < data.length; i++) {
+        const pt = data[i];
+        const x = padLeft + (i / (data.length - 1)) * plotW;
+        const valY = isAbsorbMode ? pt.absorbance : pt.intensity;
+        const barH = Math.min(plotH, (valY / maxScaleY) * plotH);
+        specCtx.fillStyle = wavelengthToRGB(pt.nm);
+        specCtx.fillRect(x, padTop + plotH - barH, (plotW / data.length) + 1, barH);
+      }
+
+      // Каналы RGB в режиме яркости
+      if (!isAbsorbMode && document.getElementById("chkRGB").checked) {
+        const drawCh = (key, color) => {
+          specCtx.beginPath();
+          specCtx.strokeStyle = color;
+          specCtx.lineWidth = 1.15;
+          data.forEach((pt, i) => {
+            const x = padLeft + (i / (data.length - 1)) * plotW;
+            const y = padTop + plotH - (pt[key] / 255) * plotH;
+            if (i === 0) specCtx.moveTo(x, y); else specCtx.lineTo(x, y);
+          });
+          specCtx.stroke();
+        };
+        drawCh("r", "rgba(255, 80, 80, 0.65)");
+        drawCh("g", "rgba(80, 255, 120, 0.65)");
+        drawCh("b", "rgba(90, 150, 255, 0.65)");
+      }
+
+      // Эталон из памяти
+      if (state.activeReference && state.activeReference.data) {
+        specCtx.beginPath();
+        specCtx.setLineDash([5, 4]);
+        specCtx.strokeStyle = "rgba(212, 175, 55, 0.9)";
+        specCtx.lineWidth = 2;
+        const ref = state.activeReference.data;
+        ref.forEach((pt, i) => {
+          const x = padLeft + (i / (ref.length - 1)) * plotW;
+          const v = isAbsorbMode ? (pt.absorbance || 0) : pt.intensity;
+          const y = padTop + plotH - Math.min(1, v / maxScaleY) * plotH;
+          if (i === 0) specCtx.moveTo(x, y); else specCtx.lineTo(x, y);
+        });
+        specCtx.stroke();
+        specCtx.setLineDash([]);
+      }
+
+      // Главная кривая и поиск максимума
+      let maxPt = data[0], maxIdx = 0;
+      specCtx.beginPath();
+      specCtx.strokeStyle = isAbsorbMode ? "#38bdf8" : "#ffffff";
+      specCtx.lineWidth = 2.2;
+
+      data.forEach((pt, i) => {
+        const x = padLeft + (i / (data.length - 1)) * plotW;
+        const val = isAbsorbMode ? pt.absorbance : pt.intensity;
+        const y = padTop + plotH - Math.min(1, val / maxScaleY) * plotH;
+        if (i === 0) specCtx.moveTo(x, y); else specCtx.lineTo(x, y);
+
+        const maxVal = isAbsorbMode ? maxPt.absorbance : maxPt.intensity;
+        if (val > maxVal) { maxPt = pt; maxIdx = i; }
+      });
+      specCtx.stroke();
+
+      const peakX = padLeft + (maxIdx / (data.length - 1)) * plotW;
+      const peakVal = isAbsorbMode ? maxPt.absorbance : maxPt.intensity;
+      const peakY = padTop + plotH - Math.min(1, peakVal / maxScaleY) * plotH;
+
+      specCtx.fillStyle = "#d4af37";
+      specCtx.beginPath();
+      specCtx.arc(peakX, peakY, 4.5, 0, Math.PI * 2);
+      specCtx.fill();
+
+      document.getElementById("metricPeakNm").textContent = Math.round(maxPt.nm) + " нм";
+      document.getElementById("metricPeakInt").textContent = maxPt.intensity.toFixed(1) + "%";
+      document.getElementById("metricAbsorb").textContent = maxPt.absorbance.toFixed(2) + " Б";
+
+      if (state.activeReference && state.activeReference.data) {
+        const refData = state.activeReference.data;
+        let sumDiff = 0;
+        const len = Math.min(data.length, refData.length);
+        for (let i = 0; i < len; i++) {
+          sumDiff += Math.abs(data[i].intensity - refData[i].intensity);
+        }
+        document.getElementById("metricDiff").textContent = "Δ " + (sumDiff / (len || 1)).toFixed(1) + "%";
+      } else {
+        document.getElementById("metricDiff").textContent = "Нет эталона";
+      }
+    }
+
+    // --- КАЛИБРОВКА ---
+    function updateCalibrationFromInputs() {
+      state.calibration = {
+        x1: parseFloat(calX1.value) || 20,
+        l1: parseFloat(calL1.value) || 436,
+        x2: parseFloat(calX2.value) || 58,
+        l2: parseFloat(calL2.value) || 546
+      };
+    }
+    [calX1, calL1, calX2, calL2].forEach(inp => inp.addEventListener("input", updateCalibrationFromInputs));
+
+    document.getElementById("btnSaveCalib").addEventListener("click", () => {
+      updateCalibrationFromInputs();
+      localStorage.setItem("spectrolab_calib", JSON.stringify(state.calibration));
+      alert("Калибровка сохранена!");
+    });
+
+    document.getElementById("btnResetCalib").addEventListener("click", () => {
+      state.calibration = { x1: 20, l1: 436, x2: 58, l2: 546 };
+      calX1.value = 20; calL1.value = 436; calX2.value = 58; calL2.value = 546;
+      localStorage.setItem("spectrolab_calib", JSON.stringify(state.calibration));
+    });
+
+    // --- СОХРАНЕНИЕ ОБРАЗЦОВ И ЭКСПОРТ CSV ---
+    function renderSamples() {
+      const container = document.getElementById("sampleList");
+      container.innerHTML = "";
+      if (!state.samples.length) {
+        container.innerHTML = `<div style="font-size:0.78rem; color:var(--muted);">Сохраненных спектров пока нет.</div>`;
+        return;
+      }
+      state.samples.forEach((sample, idx) => {
+        const isSelected = state.activeReference && state.activeReference.id === sample.id;
+        const row = document.createElement("div");
+        row.className = "sample-item";
+        row.innerHTML = `
+          <div>
+            <strong>${sample.name}</strong>
+            <span style="color:var(--muted); font-size:0.72rem; margin-left:6px;">λ макс: ${sample.peakNm} нм</span>
+          </div>
+          <div class="sample-actions">
+            <button class="${isSelected ? 'primary' : ''}" data-action="compare" data-idx="${idx}">
+              ${isSelected ? 'Скрыть' : 'Наложить'}
+            </button>
+            <button data-action="delete" data-idx="${idx}" style="color:var(--danger);">✕</button>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    document.getElementById("sampleList").addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      const idx = Number(btn.dataset.idx);
+      if (btn.dataset.action === "compare") {
+        const chosen = state.samples[idx];
+        state.activeReference = (state.activeReference && state.activeReference.id === chosen.id) ? null : chosen;
+        renderSamples();
+      } else if (btn.dataset.action === "delete") {
+        if (state.activeReference && state.activeReference.id === state.samples[idx].id) state.activeReference = null;
+        state.samples.splice(idx, 1);
+        localStorage.setItem("spectrolab_samples", JSON.stringify(state.samples));
+        renderSamples();
+      }
+    });
+
+    document.getElementById("btnSaveSample").addEventListener("click", () => {
+      if (!state.lastSpectrum.length) return;
+      const nameInput = document.getElementById("inpSampleName");
+      const name = nameInput.value.trim() || ("Образец #" + (state.samples.length + 1));
+      const step = Math.max(1, Math.floor(state.lastSpectrum.length / 100));
+      const compact = state.lastSpectrum.filter((_, i) => i % step === 0).map(pt => ({
+        nm: Math.round(pt.nm * 10) / 10,
+        intensity: Math.round(pt.intensity * 10) / 10,
+        absorbance: Math.round(pt.absorbance * 1000) / 1000
+      }));
+      const peak = compact.reduce((a, b) => (b.intensity > a.intensity ? b : a), compact[0]);
+      state.samples.unshift({ id: Date.now(), name, peakNm: Math.round(peak.nm), data: compact });
+      localStorage.setItem("spectrolab_samples", JSON.stringify(state.samples));
+      nameInput.value = "";
+      renderSamples();
+    });
+
+    document.getElementById("btnExportCSV").addEventListener("click", () => {
+      if (!state.lastSpectrum.length) return;
+      let csv = "Wavelength_nm;Intensity_I_pct;Blank_I0_pct;Absorbance_A;Red;Green;Blue\n";
+      state.lastSpectrum.forEach(pt => {
+        csv += `${pt.nm.toFixed(1)};${pt.intensity.toFixed(2)};${pt.i0.toFixed(2)};${pt.absorbance.toFixed(4)};${Math.round(pt.r)};${Math.round(pt.g)};${Math.round(pt.b)}\n`;
+      });
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = `spectrolab_pro_${Date.now()}.csv`;
+      link.click();
+    });
+
+    renderSamples();
+    requestAnimationFrame(renderLoop);
+  </script>
+</body>
+</html>
