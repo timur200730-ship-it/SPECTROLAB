@@ -1,0 +1,9 @@
+{
+  "name": "SPECTROLAB Water Mode",
+  "short_name": "Water Mode",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#101722",
+  "theme_color": "#101722",
+  "description": "Учебный модуль сравнения спектров воды"
+}
